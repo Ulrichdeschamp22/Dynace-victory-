@@ -5,7 +5,7 @@
 <script>
 const $=id=>document.getElementById(id),S=CFG.slug;
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const say=t=>{$("msg").textContent=t;scrollTo(0,0)};
+let timer;const say=t=>{$("msg").textContent=t;clearTimeout(timer);if(!t.endsWith("…"))timer=setTimeout(()=>$("msg").textContent="",5000)};
 const sb=CFG.url&&supabase.createClient(CFG.url,CFG.key);
 const inp=(n,l,v="",t="text")=>`<label>${l}<input name="${n}" type="${t}" value="${E(v)}"></label>`;
 const thumbs=(name,list)=>`<div class="thumbs">${list.map(u=>`<span><img src="${E(u)}" alt=""><button type="button" data-rm="${name}" data-u="${E(u)}">✕</button></span>`).join("")}</div><textarea name="${name}" hidden>${E(list.join("\n"))}</textarea>`;
@@ -37,12 +37,15 @@ async function load(){
 let tab="cmd";
 function show(k){tab=k;document.querySelectorAll("[data-page]").forEach(e=>e.hidden=e.dataset.page!==k);document.querySelectorAll("[data-tab]").forEach(e=>e.classList.toggle("main",e.dataset.tab===k))}
 document.addEventListener("click",e=>{if(e.target.closest("[data-tab]"))show(e.target.closest("[data-tab]").dataset.tab)});
-async function upload(f){const path=`${S}/${Date.now()}.${f.name.split(".").pop()}`;const {error}=await sb.storage.from("media").upload(path,f);if(error)throw error;return sb.storage.from("media").getPublicUrl(path).data.publicUrl}
+async function shrink(f){if(!/^image\/(jpe?g|png|webp|heic)/.test(f.type))return f;
+  const img=await createImageBitmap(f),r=Math.min(1,1400/Math.max(img.width,img.height)),c=document.createElement("canvas");c.width=img.width*r;c.height=img.height*r;c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  const type=f.type==="image/png"?"image/png":"image/jpeg",b=await new Promise(ok=>c.toBlob(ok,type,.85));return new File([b],"p."+(type==="image/png"?"png":"jpg"),{type})}
+async function upload(f){f=await shrink(f);if(f.size>50e6)throw Error("Fichier trop lourd (50 Mo maximum) : utilisez un lien YouTube.");const path=`${S}/${Date.now()}.${f.name.split(".").pop()}`;const {error}=await sb.storage.from("media").upload(path,f);if(error)throw error;return sb.storage.from("media").getPublicUrl(path).data.publicUrl}
 document.onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
   try{
     if(f.id==="login"){const {error}=await sb.auth.signInWithPassword(d);if(error)throw error;return load()}
     const {t,id}=f.dataset,files=n=>[...(f.querySelector(`[name="${n}"][type=file]`)?.files||[])];
-    delete d.file;delete d.logo_file;delete d.cover_file;say("Enregistrement…");
+    delete d.file;delete d.logo_file;delete d.cover_file;say("Envoi en cours…");f.querySelectorAll("button.main").forEach(b=>b.disabled=true);
     const lines=x=>String(x||"").split("\n").map(v=>v.trim()).filter(Boolean),up=async n=>{const out=[];for(const x of files(n))out.push(await upload(x));return out};
     if(t==="products")d.images=[...lines(d.images),...await up("file")];
     if(t==="testimonials"){const [u]=await up("file");if(u)d.video_url=u}
@@ -51,8 +54,8 @@ document.onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEnt
     for(const k of ["description","comment","info"])if(k in d)try{d[k+"_en"]=await tr(d[k])}catch{d[k+"_en"]="";warn=" Traduction indisponible : réenregistrez plus tard."}
     const q=t==="shops"?sb.from(t).update(d).eq("slug",S):id?sb.from(t).update(d).eq("id",id):sb.from(t).insert({...d,shop:S});
     const {data,error}=await q.select();if(error)throw error;if(!data.length)throw Error("Accès refusé : compte non admin.");
-    await load();say("Enregistré."+warn);
-  }catch(x){say(x.message)}};
+    await load();say("✅ Enregistré, visible sur le site."+warn);
+  }catch(x){say(x.message);f.querySelectorAll("button").forEach(b=>b.disabled=false)}};
 document.onclick=async e=>{if(!e.target.matches("[data-del]")||e.target.dataset.sure!=="1"){if(e.target.matches("[data-del]")){e.target.dataset.sure="1";e.target.textContent="Confirmer la suppression"}return}
   const {t,id}=e.target.form.dataset;const {error}=await sb.from(t).delete().eq("id",id);if(error)return say(error.message);load()};
 document.addEventListener("click",async e=>{const id=e.target.dataset.ok;if(!id)return;e.target.disabled=true;const {error}=await sb.rpc("confirm_order",{oid:Number(id)});if(error)return say(error.message);load()});
