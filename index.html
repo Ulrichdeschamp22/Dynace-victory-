@@ -21,17 +21,21 @@ let prods=DATA.produits.map((p,i)=>({id:i+1,name:p.n,price:p.p,description:p.d,i
 try{lang=localStorage.getItem("lang")||(navigator.language.startsWith("fr")?"fr":"en");cart=JSON.parse(localStorage.getItem("cart"))||{}}catch(e){lang="en"}
 const tx=(o,k)=>lang==="en"&&o[k+"_en"]?o[k+"_en"]:o[k]||"";
 const FLAG={fr:"🇫🇷",en:"🇺🇸",XOF:"🇨🇮",USD:"🇺🇸",EUR:"🇪🇺",GBP:"🇬🇧",CAD:"🇨🇦"};
-const CUR={XOF:"Franc CFA (XOF)",USD:"Dollar US ($)",EUR:"Euro (€)",GBP:"Livre sterling (£)",CAD:"Dollar canadien ($)"};
+const CUR={XOF:"Franc CFA (XOF)",USD:"Dollar US ($)"};
 let cur="",rates=null;try{cur=localStorage.getItem("cur")||""}catch(e){}
 const base=()=>CUR[shop.currency]?shop.currency:"XOF";
 const shown=()=>cur&&rates?.[cur]?cur:base();
 const F=n=>new Intl.NumberFormat(lang,{style:"currency",currency:shown()}).format(Number(n)*(shown()===base()?1:rates[cur]));
+const USD={36000:65,25000:41,20000:33,11700:20};
+const M=n=>new Intl.NumberFormat(lang,{style:"currency",currency:shown()}).format(n);
+const V=x=>(shown()==="USD"&&Number(x.price_usd??USD[x.price]))||Number(x.price)*(shown()===base()?1:rates[shown()]);
+const sum=l=>l.reduce((s,x)=>s+V(x)*x.qty,0);
 const api=(q,o={})=>fetch(CFG.url+"/rest/v1/"+q,{...o,headers:{apikey:CFG.key,"Content-Type":"application/json"}});
 const get=async q=>{const r=await api(q);if(!r.ok)throw r.status;return r.json()};
 const io=new IntersectionObserver(a=>a.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}));
 const media=u=>{const y=u.match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/);return y?`<iframe src="https://www.youtube-nocookie.com/embed/${y[1]}" allowfullscreen loading="lazy" title="video"></iframe>`:`<video src="${E(u)}" controls autoplay playsinline></video>`};
 const max=p=>p.stock??99;
-function lines(){return prods.filter(p=>cart[p.id]&&max(p)>0).map(p=>({id:p.id,name:p.name,price:p.price,qty:Math.min(cart[p.id],max(p))}))}
+function lines(){return prods.filter(p=>cart[p.id]&&max(p)>0).map(p=>({id:p.id,name:p.name,price:p.price,price_usd:p.price_usd,qty:Math.min(cart[p.id],max(p))}))}
 function count(){const c=lines().reduce((s,l)=>s+l.qty,0);$("cartBtn").setAttribute("aria-label",T.cart);
   $("cartBtn").innerHTML=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12h11.2L21 7H6"/></svg>${c?`<i>${c}</i>`:""}`;try{localStorage.setItem("cart",JSON.stringify(cart))}catch(e){}}
 function render(){
@@ -41,7 +45,7 @@ function render(){
   if(shop.logo)$("brand").innerHTML=`<img class="logo" src="${E(shop.logo)}" alt=""> ${E(shop.name)}`;
   
   document.querySelectorAll("[data-t]").forEach(e=>e.textContent=T[e.dataset.t]);
-  $("grid").innerHTML=prods.map((p,i)=>`<button class="card fade" data-see="${i}"><img src="${E(p.images[0])}" alt="" loading="lazy"><span>${E(p.name)}</span><small>${F(p.price)}</small>${p.stock===null?"":`<p>${p.stock>0?p.stock+" "+T.left:T.out}</p>`}</button>`).join("");
+  $("grid").innerHTML=prods.map((p,i)=>`<button class="card fade" data-see="${i}"><img src="${E(p.images[0])}" alt="" loading="lazy"><span>${E(p.name)}</span><small>${M(V(p))}</small>${p.stock===null?"":`<p>${p.stock>0?p.stock+" "+T.left:T.out}</p>`}</button>`).join("");
   const v=rev.filter(r=>r.video_url),a=rev.filter(r=>r.comment);
   $("temo").hidden=!v.length;$("avis").hidden=!a.length;
   $("videos").innerHTML=v.map((r,i)=>`<button class="vid fade" data-vid="${i}"><span class="play"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></span><b>${T.testi} ${i+1}</b><small>${r.author?E(r.author)+" · ":""}${T.watch}</small></button>`).join("");
@@ -51,7 +55,7 @@ function render(){
 }
 const open=html=>{$("dlg").innerHTML=`<button class="x" data-close aria-label="${T.close}">✕</button>`+html;if(!$("dlg").open)$("dlg").showModal()};
 function see(i){const p=prods[i];
-  open(`<div class="gallery"><img id="big" src="${E(p.images[0])}" alt="${E(p.name)}"></div>${p.images.length>1?`<div class="minis">${p.images.map((s,j)=>`<button data-pic="${E(s)}" class="${j?"":"on"}"><img src="${E(s)}" alt="${j+1}"></button>`).join("")}</div>`:""}<h3>${E(p.name)}</h3><div class="price">${F(p.price)}</div><p class="desc">${E(tx(p,"description"))}</p>${max(p)>0?`<button class="btn main wide" data-add="${p.id}">${T.add}</button>`:`<p>${T.out}</p>`}`)}
+  open(`<div class="gallery"><img id="big" src="${E(p.images[0])}" alt="${E(p.name)}"></div>${p.images.length>1?`<div class="minis">${p.images.map((s,j)=>`<button data-pic="${E(s)}" class="${j?"":"on"}"><img src="${E(s)}" alt="${j+1}"></button>`).join("")}</div>`:""}<h3>${E(p.name)}</h3><div class="price">${M(V(p))}</div><p class="desc">${E(tx(p,"description"))}</p>${max(p)>0?`<button class="btn main wide" data-add="${p.id}">${T.add}</button>`:`<p>${T.out}</p>`}`)}
 let ref="";
 function play(i){const u=rev.filter(r=>r.video_url)[i].video_url;
   open(`<h3 style="margin:0 0 12px">${T.testi} ${i+1}</h3>${media(u)}`);
@@ -69,9 +73,9 @@ function welcome(){
   $("dlg").innerHTML=`<h2 style="margin-bottom:12px">${E(shop.name)}</h2><label>Langue / Language<select id="sl">${o("fr","🇫🇷 Français",lang)}${o("en","🇺🇸 English",lang)}</select></label><label>Devise / Currency<select id="sc">${Object.entries(CUR).map(([k,v])=>o(k,v,cur||base())).join("")}</select></label><button class="btn main" id="go" style="width:100%">Entrer / Enter</button>`;
   if(!$("dlg").open)$("dlg").showModal()}
 function link(){const l=lines(),tot=l.reduce((s,x)=>s+x.price*x.qty,0),fr=lang==="fr";
-  const msg=[`🛍️ *${fr?"NOUVELLE COMMANDE":"NEW ORDER"} — ${shop.name}*`,`${fr?"Réf.":"Ref."} ${ref} · ${new Date().toLocaleDateString(lang)}`,"",...l.map(x=>`▪️ ${x.qty} × *${x.name}* — ${F(x.price*x.qty)}`),"",`💰 *Total : ${F(tot)}*${shown()===base()?"":` (${tot.toLocaleString(lang)} ${base()})`}`,"",`👤 ${T.name} : ${buyer.n||"—"}`,`📍 ${T.place} : ${buyer.a||"—"}`,"",fr?"Merci de confirmer ma commande 🙏":"Please confirm my order 🙏"].join("\n");
+  const msg=[`🛍️ *${fr?"NOUVELLE COMMANDE":"NEW ORDER"} — ${shop.name}*`,`${fr?"Réf.":"Ref."} ${ref} · ${new Date().toLocaleDateString(lang)}`,"",...l.map(x=>`▪️ ${x.qty} × *${x.name}* — ${M(V(x)*x.qty)}`),"",`💰 *Total : ${M(sum(l))}*${shown()===base()?"":` (${tot.toLocaleString(lang)} ${base()})`}`,"",`👤 ${T.name} : ${buyer.n||"—"}`,`📍 ${T.place} : ${buyer.a||"—"}`,"",fr?"Merci de confirmer ma commande 🙏":"Please confirm my order 🙏"].join("\n");
   return `https://wa.me/${shop.whatsapp.replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`}
-function basket(){ref=ref||"DV-"+Date.now().toString(36).slice(-5).toUpperCase();const l=lines();open(`<h2 style="margin:16px 0">${T.cart}</h2>`+(l.length?l.map(x=>`<div class="line"><img src="${E(prods.find(p=>p.id===x.id).images[0])}" alt=""><span>${E(x.name)}<br><small>${F(x.price*x.qty)}</small></span><button data-q="${x.id},-1">−</button><b>${x.qty}</b><button data-q="${x.id},1">+</button></div>`).join("")+`<h2 style="margin:12px 0">Total : ${F(l.reduce((s,x)=>s+x.price*x.qty,0))}</h2><input data-b="n" placeholder="${T.name}" value="${E(buyer.n)}"><input data-b="a" placeholder="${T.place}" value="${E(buyer.a)}"><a class="btn main" id="send" target="_blank" rel="noopener" href="${link()}">${T.send}</a>`:`<p>${T.empty}</p>`))}
+function basket(){ref=ref||"DV-"+Date.now().toString(36).slice(-5).toUpperCase();const l=lines();open(`<h2 style="margin:16px 0">${T.cart}</h2>`+(l.length?l.map(x=>`<div class="line"><img src="${E(prods.find(p=>p.id===x.id).images[0])}" alt=""><span>${E(x.name)}<br><small>${M(V(x)*x.qty)}</small></span><button data-q="${x.id},-1">−</button><b>${x.qty}</b><button data-q="${x.id},1">+</button></div>`).join("")+`<h2 style="margin:12px 0">Total : ${M(sum(l))}</h2><input data-b="n" placeholder="${T.name}" value="${E(buyer.n)}"><input data-b="a" placeholder="${T.place}" value="${E(buyer.a)}"><a class="btn main" id="send" target="_blank" rel="noopener" href="${link()}">${T.send}</a>`:`<p>${T.empty}</p>`))}
 $("dlg").oninput=e=>{if(e.target.dataset.b){buyer[e.target.dataset.b]=e.target.value;$("send").href=link()}};
 document.onclick=e=>{const b=e.target.closest("button,#send");if(!b)return;const d=b.dataset;
   if(d.see!==undefined)see(d.see);

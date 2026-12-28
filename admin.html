@@ -11,7 +11,7 @@ const inp=(n,l,v="",t="text")=>`<label>${l}<input name="${n}" type="${t}" value=
 const thumbs=(name,list)=>`<div class="thumbs">${list.map(u=>`<span><img src="${E(u)}" alt=""><button type="button" data-rm="${name}" data-u="${E(u)}">✕</button></span>`).join("")}</div><textarea name="${name}" hidden>${E(list.join("\n"))}</textarea>`;
 const file=(name,l,multi="")=>`<label>${l}<input type="file" name="${name}" accept="image/*" ${multi}></label>`;
 const form=(table,id,body)=>`<form data-t="${table}" data-id="${id}">${body}<button class="main">Enregistrer</button> ${id&&table!=="shops"?'<button type="button" data-del>Supprimer</button>':""}</form>`;
-const pform=(p={})=>form("products",p.id||"",inp("name","Nom",p.name)+inp("price","Prix",p.price,"number")+inp("stock","Quantité en stock (vide = illimité)",p.stock,"number")+`<label>Description<textarea name="description" rows="4">${E(p.description)}</textarea></label><p>Photos</p>${thumbs("images",p.images||[])}${file("file","Ajouter des photos","multiple")}`);
+const pform=(p={})=>form("products",p.id||"",inp("name","Nom",p.name)+inp("price","Prix (FCFA)",p.price,"number")+inp("price_usd","Prix USA ($)",p.price_usd,"number")+inp("stock","Quantité en stock (vide = illimité)",p.stock,"number")+`<label>Description<textarea name="description" rows="4">${E(p.description)}</textarea></label><p>Photos</p>${thumbs("images",p.images||[])}${file("file","Ajouter des photos","multiple")}`);
 const tform=(x={})=>form("testimonials",x.id||"",inp("author","Nom",x.author)+`<label>Avis écrit<textarea name="comment">${E(x.comment)}</textarea></label>`+inp("rating","Note sur 5",x.rating||5,"number")+inp("video_url","Lien vidéo",x.video_url)+'<label>ou fichier vidéo<input type="file" name="file" accept="video/*"></label>');
 async function tr(t){if(!t)return"";const out=[];
   for(const c of t.match(/[\s\S]{1,450}(?=\s|$)|[\s\S]{1,450}/g)){const j=await(await fetch("https://api.mymemory.translated.net/get?langpair=fr|en&q="+encodeURIComponent(c))).json();if(j.responseStatus!=200)throw 0;out.push(j.responseData.translatedText)}
@@ -25,7 +25,7 @@ async function load(){
   const q={};o.data.forEach(c=>c.items.forEach(i=>q[i.name]=(q[i.name]||0)+i.qty));
   if(s.error||p.error||v.error)return say((s.error||p.error||v.error).message);
   const d=(t,b,img)=>`<details><summary>${img?`<img src="${E(img)}" alt="">`:""}${E(t)}</summary>${b}</details>`;
-  const boutique=form("shops",S,inp("name","Nom",s.data.name)+`<p>Logo</p>${thumbs("logo",s.data.logo?[s.data.logo]:[])}${file("logo_file","Envoyer un logo")}`+inp("color","Couleur du site",s.data.color||"#6b2a8c","color")+inp("whatsapp","WhatsApp (avec 225)",s.data.whatsapp)+inp("email","E-mail",s.data.email)+inp("info","Infos (adresse, horaires)",s.data.info)+`<label>Devise dans laquelle vous saisissez les prix<select name="currency">${["XOF","USD","EUR","GBP","CAD"].map(c=>`<option ${c===s.data.currency?"selected":""}>${c}</option>`).join("")}</select></label>`+inp("delivery_fee","Frais de livraison",s.data.delivery_fee,"number"));
+  const boutique=form("shops",S,inp("name","Nom",s.data.name)+`<p>Logo</p>${thumbs("logo",s.data.logo?[s.data.logo]:[])}${file("logo_file","Envoyer un logo")}`+inp("color","Couleur du site",s.data.color||"#6b2a8c","color")+inp("whatsapp","WhatsApp (avec 225)",s.data.whatsapp)+inp("email","E-mail",s.data.email)+inp("info","Infos (adresse, horaires)",s.data.info)+`<label>Devise dans laquelle vous saisissez les prix<select name="currency">${["XOF","USD"].map(c=>`<option ${c===s.data.currency?"selected":""}>${c}</option>`).join("")}</select></label>`+inp("delivery_fee","Frais de livraison",s.data.delivery_fee,"number"));
   const pages={
     cmd:["Commandes",o.data.map(c=>d(`${c.done?"✅":"🕒"} #${c.id} ${c.customer}`,`<p>${c.items.map(i=>E(i.qty+" × "+i.name)).join("<br>")}<br>📍 ${E(c.address)}</p>${c.done?"":`<button class="main" data-ok="${c.id}">Confirmer et retirer du stock</button>`}`)).join("")||"<p>Aucune commande.</p>"],
     prod:["Produits",d("➕ Nouveau produit",pform())+p.data.map(x=>d(x.name,pform(x),x.images?.[0])).join("")],
@@ -50,7 +50,7 @@ document.onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEnt
     if(t==="products")d.images=[...lines(d.images),...await up("file")];
     if(t==="testimonials"){const [u]=await up("file");if(u)d.video_url=u}
     if(t==="shops"){const [l]=await up("logo_file");if(l)d.logo=l}
-    let warn="";if("stock" in d&&d.stock==="")d.stock=null;
+    let warn="";if("stock" in d&&d.stock==="")d.stock=null;if("price_usd" in d&&d.price_usd==="")d.price_usd=null;
     for(const k of ["description","comment","info"])if(k in d)try{d[k+"_en"]=await tr(d[k])}catch{d[k+"_en"]="";warn=" Traduction indisponible : réenregistrez plus tard."}
     const q=t==="shops"?sb.from(t).update(d).eq("slug",S):id?sb.from(t).update(d).eq("id",id):sb.from(t).insert({...d,shop:S});
     const {data,error}=await q.select();if(error)throw error;if(!data.length)throw Error("Accès refusé : compte non admin.");
