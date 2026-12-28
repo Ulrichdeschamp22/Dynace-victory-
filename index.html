@@ -42,7 +42,7 @@ function render(){
   $("temo").hidden=!v.length;document.querySelector(".tl").hidden=!v.length;$("avis").hidden=!a.length;
   $("videos").innerHTML=v.map(r=>`<figure>${media(r.video_url)}<p>${E(r.author)}</p></figure>`).join("");
   $("reviews").innerHTML=a.map(r=>`<figure class="box"><div class="stars">${"★".repeat(r.rating)}</div><p>${E(tx(r,"comment"))}</p><figcaption><span class="av">${E((r.author||"?")[0].toUpperCase())}</span><b>${E(r.author)}</b></figcaption></figure>`).join("");
-  $("foot").innerHTML=`<b>${E(shop.name)}</b><p>${E(tx(shop,"info"))}<br>WhatsApp : ${E(shop.whatsapp)}<br>${E(shop.email)}${shop.delivery_fee?`<br>${T.fee} : ${F(shop.delivery_fee)}`:""}</p><p><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p>`;
+  $("foot").innerHTML=`<b>${E(shop.name)}</b><p>${E(tx(shop,"info"))}<br>WhatsApp : ${E(shop.whatsapp)}<br>${E(shop.email)}${shop.delivery_fee?`<br>${T.fee} : ${F(shop.delivery_fee)}`:""}</p>`;
   document.querySelectorAll(".fade").forEach(e=>io.observe(e));count();
 }
 const open=html=>{$("dlg").innerHTML=`<button class="x" data-close aria-label="${T.close}">✕</button>`+html;if(!$("dlg").open)$("dlg").showModal()};
@@ -77,6 +77,6 @@ $("theme").onclick=()=>{root.dataset.theme=root.dataset.theme==="dark"?"light":"
 (async()=>{
   if(CFG.url)try{const f="?shop=eq."+CFG.slug+"&order=id";const [s]=await get("shops?slug=eq."+CFG.slug);[prods,rev]=await Promise.all([get("products"+f),get("testimonials"+f)]);shop=s}catch(e){console.error(e)}
   render();if(!cur)welcome();
-  try{const j=await(await fetch("https://open.er-api.com/v6/latest/"+base())).json();if(j.result==="success"){rates=j.rates;render()}}catch(e){console.error(e)}
+  try{const k=base().toLowerCase(),j=await(await fetch(`https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/${k}.json`)).json();rates=Object.fromEntries(Object.entries(j[k]).map(([c,v])=>[c.toUpperCase(),v]));render()}catch(e){console.error(e)}
 })();
 </script></body></html>
