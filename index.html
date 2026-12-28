@@ -1,17 +1,17 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boutique</title><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boutique</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
 <nav><div class="w"><b id="brand"></b><a href="#shop" data-t="shop"></a><a href="#temo" data-t="temo" class="tl"></a><button id="prefs"></button><button id="cartBtn"></button><button id="theme" aria-label="Inverser le thème">◐</button></div></nav>
-<header class="w"><div class="row cover" id="cover"></div></header>
+<header class="w"><section class="hero"><h1 data-t="title"></h1><p data-t="intro"></p><a class="btn main" href="#shop" data-t="see"></a></section></header>
 <section id="shop" class="alt"><div class="w"><h2 data-t="shop"></h2><div class="grid" id="grid"></div></div></section>
 <section id="temo" hidden><div class="w fade"><h2 data-t="temo"></h2><div class="row" id="videos"></div></div></section>
 <section id="avis" hidden><div class="w"><h2 data-t="rev"></h2><div class="row" id="reviews"></div></div></section>
-<section id="contact" class="alt"><div class="w" style="max-width:560px"><h2 data-t="contact"></h2><input id="cn"><textarea id="cm" rows="4"></textarea><a class="btn main" id="csend" data-t="write" target="_blank" rel="noopener"></a></div></section>
+<section id="contact" class="alt"><div class="w fade narrow"><h2 data-t="contact"></h2><p data-t="help"></p><div class="panel"><input id="cn" maxlength="60" autocomplete="name"><textarea id="cm" rows="4"></textarea><a class="btn main wide" id="csend" data-t="write" target="_blank" rel="noopener"></a></div></div></section>
 <footer><div class="w" id="foot"></div></footer><dialog id="dlg"></dialog>
 <script src="config.js"></script><script src="data.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const L={fr:{contact:"Contactez-nous",write:"Envoyer sur WhatsApp",message:"Votre message",shop:"Boutique",temo:"Témoignages",rev:"Avis",title:"Le bien-être Dynace, près de vous",intro:"Choisissez vos produits et validez votre panier sur WhatsApp.",see:"Voir la boutique",add:"Ajouter au panier",cart:"Panier",left:"en stock",out:"Épuisé",empty:"Votre panier est vide.",name:"Votre nom",place:"Adresse de livraison",send:"Valider sur WhatsApp",msg:"Bonjour, voici ma commande :",fee:"Livraison",close:"Fermer"},
-en:{contact:"Contact us",write:"Send on WhatsApp",message:"Your message",shop:"Shop",temo:"Testimonials",rev:"Reviews",title:"Dynace wellness, close to you",intro:"Pick your products and confirm your cart on WhatsApp.",see:"Browse the shop",add:"Add to cart",cart:"Cart",left:"in stock",out:"Sold out",empty:"Your cart is empty.",name:"Your name",place:"Delivery address",send:"Confirm on WhatsApp",msg:"Hello, here is my order:",fee:"Delivery",close:"Close"}};
+const L={fr:{help:"Une question sur un produit ou une livraison ? Écrivez-nous.",ask:"Poser une question",contact:"Contactez-nous",write:"Envoyer sur WhatsApp",message:"Votre message",shop:"Boutique",temo:"Témoignages",rev:"Avis",title:"Le bien-être Dynace, près de vous",intro:"Choisissez vos produits et validez votre panier sur WhatsApp.",see:"Voir la boutique",add:"Ajouter au panier",cart:"Panier",left:"en stock",out:"Épuisé",empty:"Votre panier est vide.",name:"Votre nom",place:"Adresse de livraison",send:"Valider sur WhatsApp",msg:"Bonjour, voici ma commande :",fee:"Livraison",close:"Fermer"},
+en:{help:"A question about a product or delivery? Write to us.",ask:"Ask a question",contact:"Contact us",write:"Send on WhatsApp",message:"Your message",shop:"Shop",temo:"Testimonials",rev:"Reviews",title:"Dynace wellness, close to you",intro:"Pick your products and confirm your cart on WhatsApp.",see:"Browse the shop",add:"Add to cart",cart:"Cart",left:"in stock",out:"Sold out",empty:"Your cart is empty.",name:"Your name",place:"Delivery address",send:"Confirm on WhatsApp",msg:"Hello, here is my order:",fee:"Delivery",close:"Close"}};
 let shop={name:"Dynace Victory",whatsapp:"+1 (470) 530-8017",email:"",info:"États-Unis",info_en:"United States",currency:"XOF",delivery_fee:0};
 let prods=DATA.produits.map((p,i)=>({id:i+1,name:p.n,price:p.p,description:p.d,images:p.imgs,stock:null})),rev=[],T,lang="fr",cart={},buyer={n:"",a:""};
 try{lang=localStorage.getItem("lang")||(navigator.language.startsWith("fr")?"fr":"en");cart=JSON.parse(localStorage.getItem("cart"))||{}}catch(e){lang="en"}
@@ -28,46 +28,49 @@ const io=new IntersectionObserver(a=>a.forEach(e=>{if(e.isIntersecting){e.target
 const media=u=>{const y=u.match(/(?:youtu\.be\/|v=|shorts\/)([\w-]{11})/);return y?`<iframe src="https://www.youtube-nocookie.com/embed/${y[1]}" allowfullscreen loading="lazy" title="video"></iframe>`:`<video src="${E(u)}" controls playsinline preload="metadata"></video>`};
 const max=p=>p.stock??99;
 function lines(){return prods.filter(p=>cart[p.id]&&max(p)>0).map(p=>({id:p.id,name:p.name,price:p.price,qty:Math.min(cart[p.id],max(p))}))}
-function count(){$("cartBtn").textContent=`${T.cart} (${lines().reduce((s,l)=>s+l.qty,0)})`;try{localStorage.setItem("cart",JSON.stringify(cart))}catch(e){}}
+function count(){const c=lines().reduce((s,l)=>s+l.qty,0);$("cartBtn").setAttribute("aria-label",T.cart);
+  $("cartBtn").innerHTML=`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.6 12h11.2L21 7H6"/></svg>${c?`<i>${c}</i>`:""}`;try{localStorage.setItem("cart",JSON.stringify(cart))}catch(e){}}
 function render(){
   T=L[lang];document.documentElement.lang=lang;document.title=shop.name;$("brand").textContent=shop.name;$("prefs").textContent=`${FLAG[lang]} ${FLAG[shown()]} ${shown()}`;
   const col=/^#[0-9a-f]{6}$/i.test(shop.color)?shop.color:"#6b2a8c",lum=[1,3,5].reduce((s,i,k)=>s+parseInt(col.substr(i,2),16)*[.299,.587,.114][k],0);
   document.documentElement.style.setProperty("--acc",col);document.documentElement.style.setProperty("--on",lum>150?"#17101c":"#fff");
   if(shop.logo)$("brand").innerHTML=`<img class="logo" src="${E(shop.logo)}" alt=""> ${E(shop.name)}`;
-  const cv=(shop.cover||"").split("\n").filter(Boolean);
-  $("cover").innerHTML=(cv.length?cv:prods.map(p=>p.images[0]).filter(Boolean)).map(s=>`<img src="${E(s)}" alt="">`).join("");
-  $("cover").classList.toggle("own",cv.length>0);
   $("cn").placeholder=T.name;$("cm").placeholder=T.message;contact();
   document.querySelectorAll("[data-t]").forEach(e=>e.textContent=T[e.dataset.t]);
   $("grid").innerHTML=prods.map((p,i)=>`<button class="card fade" data-see="${i}"><img src="${E(p.images[0])}" alt="" loading="lazy"><span>${E(p.name)}</span><small>${F(p.price)}</small>${p.stock===null?"":`<p>${p.stock>0?p.stock+" "+T.left:T.out}</p>`}</button>`).join("");
   const v=rev.filter(r=>r.video_url),a=rev.filter(r=>r.comment);
   $("temo").hidden=!v.length;document.querySelector(".tl").hidden=!v.length;$("avis").hidden=!a.length;
   $("videos").innerHTML=v.map(r=>`<figure>${media(r.video_url)}<p>${E(r.author)}</p></figure>`).join("");
-  $("reviews").innerHTML=a.map(r=>`<figure class="box"><div>${"★".repeat(r.rating)}</div><p>${E(tx(r,"comment"))}</p><b>${E(r.author)}</b></figure>`).join("");
+  $("reviews").innerHTML=a.map(r=>`<figure class="box"><div class="stars">${"★".repeat(r.rating)}</div><p>${E(tx(r,"comment"))}</p><figcaption><span class="av">${E((r.author||"?")[0].toUpperCase())}</span><b>${E(r.author)}</b></figcaption></figure>`).join("");
   $("foot").innerHTML=`<b>${E(shop.name)}</b><p>${E(tx(shop,"info"))}<br>WhatsApp : ${E(shop.whatsapp)}<br>${E(shop.email)}${shop.delivery_fee?`<br>${T.fee} : ${F(shop.delivery_fee)}`:""}</p><p><a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a></p>`;
   document.querySelectorAll(".fade").forEach(e=>io.observe(e));count();
 }
 const open=html=>{$("dlg").innerHTML=`<button class="x" data-close aria-label="${T.close}">✕</button>`+html;if(!$("dlg").open)$("dlg").showModal()};
-function see(i){const p=prods[i];open(`<div class="row" style="margin:12px 0">${p.images.map(s=>`<img src="${E(s)}" alt="${E(p.name)}">`).join("")}</div><h2 style="margin:0">${E(p.name)}</h2><small>${F(p.price)}</small><p style="white-space:pre-line">${E(tx(p,"description"))}</p>${max(p)>0?`<button class="btn main" data-add="${p.id}">${T.add}</button>`:`<p>${T.out}</p>`}`)}
-function contact(){$("csend").href=`https://wa.me/${shop.whatsapp.replace(/\D/g,"")}?text=`+encodeURIComponent($("cm").value+($("cn").value?"\n"+$("cn").value:""))}
+function see(i){const p=prods[i],ask=(lang==="fr"?`👋 Bonjour *${shop.name}*,\nJ’ai une question sur le produit *${p.name}* (${F(p.price)}) vu sur votre boutique.`:`👋 Hello *${shop.name}*,\nI have a question about *${p.name}* (${F(p.price)}) from your store.`);
+  open(`<div class="gallery"><img id="big" src="${E(p.images[0])}" alt="${E(p.name)}"></div>${p.images.length>1?`<div class="minis">${p.images.map((s,j)=>`<button data-pic="${E(s)}" class="${j?"":"on"}"><img src="${E(s)}" alt="${j+1}"></button>`).join("")}</div>`:""}<h3>${E(p.name)}</h3><div class="price">${F(p.price)}</div><p class="desc">${E(tx(p,"description"))}</p>${max(p)>0?`<button class="btn main wide" data-add="${p.id}">${T.add}</button>`:`<p>${T.out}</p>`}<a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/${shop.whatsapp.replace(/\D/g,"")}?text=${encodeURIComponent(ask)}">${T.ask}</a>`)}
+let ref="";
+function contact(){const fr=lang==="fr",msg=[`📩 *${fr?"MESSAGE DEPUIS LA BOUTIQUE":"MESSAGE FROM THE STORE"} — ${shop.name}*`,"",`👤 ${$("cn").value||"—"}`,`💬 ${$("cm").value||"—"}`].join("\n");
+  $("csend").href=`https://wa.me/${shop.whatsapp.replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`}
 $("cn").oninput=$("cm").oninput=contact;
 function welcome(){
   const o=(v,t,s)=>`<option value="${v}"${v===s?" selected":""}>${t}</option>`;
   $("dlg").innerHTML=`<h2 style="margin-bottom:12px">${E(shop.name)}</h2><label>Langue / Language<select id="sl">${o("fr","🇫🇷 Français",lang)}${o("en","🇺🇸 English",lang)}</select></label><label>Devise / Currency<select id="sc">${Object.entries(CUR).map(([k,v])=>o(k,FLAG[k]+" "+v,cur||base())).join("")}</select></label><button class="btn main" id="go" style="width:100%">Entrer / Enter</button>`;
   if(!$("dlg").open)$("dlg").showModal()}
-function link(){const l=lines(),tot=l.reduce((s,x)=>s+x.price*x.qty,0);
-  return `https://wa.me/${shop.whatsapp.replace(/\D/g,"")}?text=`+encodeURIComponent(`${T.msg}\n${l.map(x=>`- ${x.qty} x ${x.name} : ${F(x.price*x.qty)}`).join("\n")}\nTotal : ${F(tot)}${shown()===base()?"":` (${tot.toLocaleString(lang)} ${base()})`}\n${T.name} : ${buyer.n}\n${T.place} : ${buyer.a}`)}
-function basket(){const l=lines();open(`<h2 style="margin:16px 0">${T.cart}</h2>`+(l.length?l.map(x=>`<div class="line"><img src="${E(prods.find(p=>p.id===x.id).images[0])}" alt=""><span>${E(x.name)}<br><small>${F(x.price*x.qty)}</small></span><button data-q="${x.id},-1">−</button><b>${x.qty}</b><button data-q="${x.id},1">+</button></div>`).join("")+`<h2 style="margin:12px 0">Total : ${F(l.reduce((s,x)=>s+x.price*x.qty,0))}</h2><input data-b="n" placeholder="${T.name}" value="${E(buyer.n)}"><input data-b="a" placeholder="${T.place}" value="${E(buyer.a)}"><a class="btn main" id="send" target="_blank" rel="noopener" href="${link()}">${T.send}</a>`:`<p>${T.empty}</p>`))}
+function link(){const l=lines(),tot=l.reduce((s,x)=>s+x.price*x.qty,0),fr=lang==="fr";
+  const msg=[`🛍️ *${fr?"NOUVELLE COMMANDE":"NEW ORDER"} — ${shop.name}*`,`${fr?"Réf.":"Ref."} ${ref} · ${new Date().toLocaleDateString(lang)}`,"",...l.map(x=>`▪️ ${x.qty} × *${x.name}* — ${F(x.price*x.qty)}`),"",`💰 *Total : ${F(tot)}*${shown()===base()?"":` (${tot.toLocaleString(lang)} ${base()})`}`,"",`👤 ${T.name} : ${buyer.n||"—"}`,`📍 ${T.place} : ${buyer.a||"—"}`,"",fr?"Merci de confirmer ma commande 🙏":"Please confirm my order 🙏"].join("\n");
+  return `https://wa.me/${shop.whatsapp.replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`}
+function basket(){ref=ref||"DV-"+Date.now().toString(36).slice(-5).toUpperCase();const l=lines();open(`<h2 style="margin:16px 0">${T.cart}</h2>`+(l.length?l.map(x=>`<div class="line"><img src="${E(prods.find(p=>p.id===x.id).images[0])}" alt=""><span>${E(x.name)}<br><small>${F(x.price*x.qty)}</small></span><button data-q="${x.id},-1">−</button><b>${x.qty}</b><button data-q="${x.id},1">+</button></div>`).join("")+`<h2 style="margin:12px 0">Total : ${F(l.reduce((s,x)=>s+x.price*x.qty,0))}</h2><input data-b="n" placeholder="${T.name}" value="${E(buyer.n)}"><input data-b="a" placeholder="${T.place}" value="${E(buyer.a)}"><a class="btn main" id="send" target="_blank" rel="noopener" href="${link()}">${T.send}</a>`:`<p>${T.empty}</p>`))}
 $("dlg").oninput=e=>{if(e.target.dataset.b){buyer[e.target.dataset.b]=e.target.value;$("send").href=link()}};
 document.onclick=e=>{const b=e.target.closest("button,#send");if(!b)return;const d=b.dataset;
   if(d.see!==undefined)see(d.see);
+  else if(d.pic){$("big").src=d.pic;document.querySelectorAll(".minis button").forEach(x=>x.classList.toggle("on",x===b))}
   else if(d.close!==undefined)$("dlg").close();
   else if(d.add){const p=prods.find(p=>p.id==d.add);cart[p.id]=Math.min((cart[p.id]||0)+1,max(p));count();basket()}
   else if(d.q){const[id,n]=d.q.split(",").map(Number),p=prods.find(p=>p.id===id);cart[id]=Math.max(0,Math.min(cart[id]+n,max(p)));count();basket()}
   else if(b.id==="cartBtn")basket();
   else if(b.id==="prefs")welcome();
   else if(b.id==="go"){lang=$("sl").value;cur=$("sc").value;try{localStorage.setItem("lang",lang);localStorage.setItem("cur",cur)}catch(e){}render();$("dlg").close()}
-  else if(b.id==="send"&&CFG.url)api("orders",{method:"POST",keepalive:true,body:JSON.stringify({shop:CFG.slug,customer:buyer.n,address:buyer.a,items:lines()})}).catch(console.error);
+  else if(b.id==="send"&&CFG.url)api("orders",{method:"POST",keepalive:true,body:JSON.stringify({shop:CFG.slug,customer:`${buyer.n.slice(0,60)} · ${ref}`,address:buyer.a,items:lines()})}).catch(console.error);
 };
 const root=document.documentElement;try{root.dataset.theme=localStorage.getItem("theme")||"light"}catch(e){}
 $("theme").onclick=()=>{root.dataset.theme=root.dataset.theme==="dark"?"light":"dark";try{localStorage.setItem("theme",root.dataset.theme)}catch(e){}};

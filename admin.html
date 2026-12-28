@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boutique</title><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Boutique</title><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css"></head><body>
 <main class="w" style="max-width:560px;padding-top:32px;padding-bottom:48px"><h2>Espace admin</h2><p id="msg"></p><div id="app"></div></main>
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -25,7 +25,7 @@ async function load(){
   const q={};o.data.forEach(c=>c.items.forEach(i=>q[i.name]=(q[i.name]||0)+i.qty));
   if(s.error||p.error||v.error)return say((s.error||p.error||v.error).message);
   const d=(t,b)=>`<details><summary>${E(t)}</summary>${b}</details>`;
-  $("app").innerHTML=d("Boutique et numéro",form("shops",S,inp("name","Nom",s.data.name)+`<p>Logo</p>${thumbs("logo",s.data.logo?[s.data.logo]:[])}${file("logo_file","Envoyer un logo")}<p>Images de couverture</p>${thumbs("cover",(s.data.cover||"").split("\n").filter(Boolean))}${file("cover_file","Envoyer des images","multiple")}`+inp("color","Couleur du site",s.data.color||"#6b2a8c","color")+inp("whatsapp","WhatsApp (avec 225)",s.data.whatsapp)+inp("email","E-mail",s.data.email)+inp("info","Infos (adresse, horaires)",s.data.info)+`<label>Devise dans laquelle vous saisissez les prix<select name="currency">${["XOF","USD","EUR","GBP","CAD"].map(c=>`<option ${c===s.data.currency?"selected":""}>${c}</option>`).join("")}</select></label>`+inp("delivery_fee","Frais de livraison",s.data.delivery_fee,"number")))
+  $("app").innerHTML=d("Boutique et numéro",form("shops",S,inp("name","Nom",s.data.name)+`<p>Logo</p>${thumbs("logo",s.data.logo?[s.data.logo]:[])}${file("logo_file","Envoyer un logo")}`+inp("color","Couleur du site",s.data.color||"#6b2a8c","color")+inp("whatsapp","WhatsApp (avec 225)",s.data.whatsapp)+inp("email","E-mail",s.data.email)+inp("info","Infos (adresse, horaires)",s.data.info)+`<label>Devise dans laquelle vous saisissez les prix<select name="currency">${["XOF","USD","EUR","GBP","CAD"].map(c=>`<option ${c===s.data.currency?"selected":""}>${c}</option>`).join("")}</select></label>`+inp("delivery_fee","Frais de livraison",s.data.delivery_fee,"number")))
   +`<h2>Commandes</h2>`+(o.data.map(c=>d(`#${c.id} ${c.customer} ${c.done?"(confirmée)":""}`,`<p>${c.items.map(i=>E(i.qty+" x "+i.name)).join("<br>")}<br>${E(c.address)}</p>${c.done?"":`<button data-ok="${c.id}">Confirmer et retirer du stock</button>`}`)).join("")||"<p>Aucune commande.</p>")
   +d("Quantités demandées",Object.entries(q).map(([n,x])=>E(n)+" : "+x).join("<br>"))
   +`<h2>Produits (${p.data.length})</h2>`+p.data.map(x=>d(x.name,pform(x))).join("")+d("+ Nouveau produit",pform())
@@ -40,7 +40,7 @@ document.onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEnt
     const lines=x=>String(x||"").split("\n").map(v=>v.trim()).filter(Boolean),up=async n=>{const out=[];for(const x of files(n))out.push(await upload(x));return out};
     if(t==="products")d.images=[...lines(d.images),...await up("file")];
     if(t==="testimonials"){const [u]=await up("file");if(u)d.video_url=u}
-    if(t==="shops"){const [l]=await up("logo_file");if(l)d.logo=l;d.cover=[...lines(d.cover),...await up("cover_file")].join("\n")}
+    if(t==="shops"){const [l]=await up("logo_file");if(l)d.logo=l}
     let warn="";if("stock" in d&&d.stock==="")d.stock=null;
     for(const k of ["description","comment","info"])if(k in d)try{d[k+"_en"]=await tr(d[k])}catch{d[k+"_en"]="";warn=" Traduction indisponible : réenregistrez plus tard."}
     const q=t==="shops"?sb.from(t).update(d).eq("slug",S):id?sb.from(t).update(d).eq("id",id):sb.from(t).insert({...d,shop:S});
