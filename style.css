@@ -51,3 +51,5 @@ main:not([hidden]){animation:up .45s var(--ease)}[hidden]{display:none!important
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stats div{background:var(--alt);border-radius:16px;padding:14px;font-size:.8rem;color:var(--soft)}.stats b{display:block;font-size:1.7rem;color:var(--ink)}
 .tabs{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:10px 0;background:var(--bg)}.tabs button{padding:10px 0;font-size:.82rem}
 .admin details{background:var(--bg)}.admin summary{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer}.admin summary img{width:42px;height:42px;object-fit:contain;background:#fff;border-radius:8px}.admin details[open]{box-shadow:0 8px 24px #0000000f}.admin details form{margin-top:12px}.admin label{font-size:.85rem;font-weight:600}
+.range{display:block;width:100%;height:auto;border-radius:20px;margin-bottom:20px;box-shadow:0 16px 40px #0001}.about{margin-bottom:10px}
+.feat>*{flex:0 0 min(200px,62%)}.bens{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}.ico{font-size:1.8rem}.note{margin-top:20px;font-size:.8rem}
