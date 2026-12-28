@@ -31,12 +31,12 @@ async function load(){
     prod:["Produits",d("➕ Nouveau produit",pform())+p.data.map(x=>d(x.name,pform(x),x.images?.[0])).join("")],
     avis:["Avis",d("➕ Nouvel avis ou vidéo",tform())+v.data.map(x=>d(x.author||"Avis",tform(x))).join("")],
     shop:["Boutique",`<div class="panel">${boutique}</div>`]};
-  $("app").innerHTML=`<div class="stats"><div><b>${o.data.filter(c=>!c.done).length}</b>à traiter</div><div><b>${p.data.length}</b>produits</div><div><b>${v.data.length}</b>avis</div></div><div class="tabs">${Object.entries(pages).map(([k,x])=>`<button data-tab="${k}">${x[0]}</button>`).join("")}</div>${Object.entries(pages).map(([k,x])=>`<div data-page="${k}">${x[1]}</div>`).join("")}`;
+  $("app").innerHTML=`<div class="stats"><div><b>${o.data.filter(c=>!c.done).length}</b>à traiter</div><div><b>${p.data.length}</b>produits</div><div><b>${v.data.length}</b>avis</div></div><div class="tabs">${Object.entries(pages).map(([k,x])=>`<button data-tab="${k}"><span>${{cmd:"🧾",prod:"📦",avis:"⭐",shop:"⚙️"}[k]}</span>${x[0]}</button>`).join("")}</div>${Object.entries(pages).map(([k,x])=>`<div data-page="${k}">${x[1]}</div>`).join("")}`;
   show(tab);
 }
 let tab="cmd";
 function show(k){tab=k;document.querySelectorAll("[data-page]").forEach(e=>e.hidden=e.dataset.page!==k);document.querySelectorAll("[data-tab]").forEach(e=>e.classList.toggle("main",e.dataset.tab===k))}
-document.addEventListener("click",e=>{if(e.target.dataset.tab)show(e.target.dataset.tab)});
+document.addEventListener("click",e=>{if(e.target.closest("[data-tab]"))show(e.target.closest("[data-tab]").dataset.tab)});
 async function upload(f){const path=`${S}/${Date.now()}.${f.name.split(".").pop()}`;const {error}=await sb.storage.from("media").upload(path,f);if(error)throw error;return sb.storage.from("media").getPublicUrl(path).data.publicUrl}
 document.onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
   try{
