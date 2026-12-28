@@ -8,8 +8,10 @@ const E=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;
 const say=t=>{$("msg").textContent=t;scrollTo(0,0)};
 const sb=CFG.url&&supabase.createClient(CFG.url,CFG.key);
 const inp=(n,l,v="",t="text")=>`<label>${l}<input name="${n}" type="${t}" value="${E(v)}"></label>`;
+const thumbs=(name,list)=>`<div class="thumbs">${list.map(u=>`<span><img src="${E(u)}" alt=""><button type="button" data-rm="${name}" data-u="${E(u)}">✕</button></span>`).join("")}</div><textarea name="${name}" hidden>${E(list.join("\n"))}</textarea>`;
+const file=(name,l,multi="")=>`<label>${l}<input type="file" name="${name}" accept="image/*" ${multi}></label>`;
 const form=(table,id,body)=>`<form data-t="${table}" data-id="${id}">${body}<button class="main">Enregistrer</button> ${id&&table!=="shops"?'<button type="button" data-del>Supprimer</button>':""}</form>`;
-const pform=(p={})=>form("products",p.id||"",inp("name","Nom",p.name)+inp("price","Prix",p.price,"number")+inp("stock","Quantité en stock (vide = illimité)",p.stock,"number")+`<label>Description<textarea name="description" rows="4">${E(p.description)}</textarea></label><label>Photos (une adresse par ligne)<textarea name="images" rows="3">${E((p.images||[]).join("\n"))}</textarea></label><label>Ajouter une photo<input type="file" name="file" accept="image/*"></label>`);
+const pform=(p={})=>form("products",p.id||"",inp("name","Nom",p.name)+inp("price","Prix",p.price,"number")+inp("stock","Quantité en stock (vide = illimité)",p.stock,"number")+`<label>Description<textarea name="description" rows="4">${E(p.description)}</textarea></label><p>Photos</p>${thumbs("images",p.images||[])}${file("file","Ajouter des photos","multiple")}`);
 const tform=(x={})=>form("testimonials",x.id||"",inp("author","Nom",x.author)+`<label>Avis écrit<textarea name="comment">${E(x.comment)}</textarea></label>`+inp("rating","Note sur 5",x.rating||5,"number")+inp("video_url","Lien vidéo",x.video_url)+'<label>ou fichier vidéo<input type="file" name="file" accept="video/*"></label>');
 async function tr(t){if(!t)return"";const out=[];
   for(const c of t.match(/[\s\S]{1,450}(?=\s|$)|[\s\S]{1,450}/g)){const j=await(await fetch("https://api.mymemory.translated.net/get?langpair=fr|en&q="+encodeURIComponent(c))).json();if(j.responseStatus!=200)throw 0;out.push(j.responseData.translatedText)}
@@ -23,7 +25,7 @@ async function load(){
   const q={};o.data.forEach(c=>c.items.forEach(i=>q[i.name]=(q[i.name]||0)+i.qty));
   if(s.error||p.error||v.error)return say((s.error||p.error||v.error).message);
   const d=(t,b)=>`<details><summary>${E(t)}</summary>${b}</details>`;
-  $("app").innerHTML=d("Boutique et numéro",form("shops",S,inp("name","Nom",s.data.name)+inp("whatsapp","WhatsApp (avec 225)",s.data.whatsapp)+inp("email","E-mail",s.data.email)+inp("info","Infos (adresse, horaires)",s.data.info)+`<label>Devise dans laquelle vous saisissez les prix<select name="currency">${["XOF","XAF","USD","EUR","GBP","CAD"].map(c=>`<option ${c===s.data.currency?"selected":""}>${c}</option>`).join("")}</select></label>`+inp("delivery_fee","Frais de livraison",s.data.delivery_fee,"number")))
+  $("app").innerHTML=d("Boutique et numéro",form("shops",S,inp("name","Nom",s.data.name)+`<p>Logo</p>${thumbs("logo",s.data.logo?[s.data.logo]:[])}${file("logo_file","Envoyer un logo")}<p>Images de couverture</p>${thumbs("cover",(s.data.cover||"").split("\n").filter(Boolean))}${file("cover_file","Envoyer des images","multiple")}`+inp("color","Couleur du site",s.data.color||"#6b2a8c","color")+inp("whatsapp","WhatsApp (avec 225)",s.data.whatsapp)+inp("email","E-mail",s.data.email)+inp("info","Infos (adresse, horaires)",s.data.info)+`<label>Devise dans laquelle vous saisissez les prix<select name="currency">${["XOF","USD","EUR","GBP","CAD"].map(c=>`<option ${c===s.data.currency?"selected":""}>${c}</option>`).join("")}</select></label>`+inp("delivery_fee","Frais de livraison",s.data.delivery_fee,"number")))
   +`<h2>Commandes</h2>`+(o.data.map(c=>d(`#${c.id} ${c.customer} ${c.done?"(confirmée)":""}`,`<p>${c.items.map(i=>E(i.qty+" x "+i.name)).join("<br>")}<br>${E(c.address)}</p>${c.done?"":`<button data-ok="${c.id}">Confirmer et retirer du stock</button>`}`)).join("")||"<p>Aucune commande.</p>")
   +d("Quantités demandées",Object.entries(q).map(([n,x])=>E(n)+" : "+x).join("<br>"))
   +`<h2>Produits (${p.data.length})</h2>`+p.data.map(x=>d(x.name,pform(x))).join("")+d("+ Nouveau produit",pform())
@@ -33,11 +35,14 @@ async function upload(f){const path=`${S}/${Date.now()}.${f.name.split(".").pop(
 document.onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEntries(new FormData(f));
   try{
     if(f.id==="login"){const {error}=await sb.auth.signInWithPassword(d);if(error)throw error;return load()}
-    const {t,id}=f.dataset,file=d.file;delete d.file;say("Enregistrement…");
-    if(t==="products")d.images=d.images.split("\n").map(x=>x.trim()).filter(Boolean);
+    const {t,id}=f.dataset,files=n=>[...(f.querySelector(`[name="${n}"][type=file]`)?.files||[])];
+    delete d.file;delete d.logo_file;delete d.cover_file;say("Enregistrement…");
+    const lines=x=>String(x||"").split("\n").map(v=>v.trim()).filter(Boolean),up=async n=>{const out=[];for(const x of files(n))out.push(await upload(x));return out};
+    if(t==="products")d.images=[...lines(d.images),...await up("file")];
+    if(t==="testimonials"){const [u]=await up("file");if(u)d.video_url=u}
+    if(t==="shops"){const [l]=await up("logo_file");if(l)d.logo=l;d.cover=[...lines(d.cover),...await up("cover_file")].join("\n")}
     let warn="";if("stock" in d&&d.stock==="")d.stock=null;
     for(const k of ["description","comment","info"])if(k in d)try{d[k+"_en"]=await tr(d[k])}catch{d[k+"_en"]="";warn=" Traduction indisponible : réenregistrez plus tard."}
-    if(file&&file.size){const u=await upload(file);t==="products"?d.images.push(u):d.video_url=u}
     const q=t==="shops"?sb.from(t).update(d).eq("slug",S):id?sb.from(t).update(d).eq("id",id):sb.from(t).insert({...d,shop:S});
     const {data,error}=await q.select();if(error)throw error;if(!data.length)throw Error("Accès refusé : compte non admin.");
     await load();say("Enregistré."+warn);
@@ -45,5 +50,6 @@ document.onsubmit=async e=>{e.preventDefault();const f=e.target,d=Object.fromEnt
 document.onclick=async e=>{if(!e.target.matches("[data-del]")||e.target.dataset.sure!=="1"){if(e.target.matches("[data-del]")){e.target.dataset.sure="1";e.target.textContent="Confirmer la suppression"}return}
   const {t,id}=e.target.form.dataset;const {error}=await sb.from(t).delete().eq("id",id);if(error)return say(error.message);load()};
 document.addEventListener("click",async e=>{const id=e.target.dataset.ok;if(!id)return;e.target.disabled=true;const {error}=await sb.rpc("confirm_order",{oid:Number(id)});if(error)return say(error.message);load()});
+document.addEventListener("click",e=>{const n=e.target.dataset.rm;if(!n)return;const a=e.target.closest("form").querySelector(`textarea[name="${n}"]`);a.value=a.value.split("\n").filter(u=>u!==e.target.dataset.u).join("\n");e.target.parentElement.remove();say("Touchez Enregistrer pour confirmer.")});
 load();
 </script></body></html>
