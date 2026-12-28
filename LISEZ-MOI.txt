@@ -1,0 +1,10 @@
+DÉMARRAGE - Dynace Victory
+1. Supabase : créer un NOUVEAU projet.
+2. SQL Editor : coller tout setup.sql, puis Run.
+3. Authentication > Users : créer votre compte (e-mail + mot de passe, "Auto Confirm User").
+4. SQL Editor : lancer (avec votre e-mail)
+   insert into admins select id from auth.users where email='VOTRE_EMAIL';
+5. Project Settings > API : copier l'URL et la clé anon (ou "publishable") dans config.js.
+   Ne jamais utiliser la clé service_role.
+6. Mettre le dossier sur Netlify (app.netlify.com/drop) ou Vercel.
+7. Ouvrir votre-site/admin.html, puis faire une commande d'essai.
