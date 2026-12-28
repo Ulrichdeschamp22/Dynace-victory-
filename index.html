@@ -46,8 +46,8 @@ function render(){
   document.querySelectorAll(".fade").forEach(e=>io.observe(e));count();
 }
 const open=html=>{$("dlg").innerHTML=`<button class="x" data-close aria-label="${T.close}">✕</button>`+html;if(!$("dlg").open)$("dlg").showModal()};
-function see(i){const p=prods[i],ask=(lang==="fr"?`👋 Bonjour *${shop.name}*,\nJ’ai une question sur le produit *${p.name}* (${F(p.price)}) vu sur votre boutique.`:`👋 Hello *${shop.name}*,\nI have a question about *${p.name}* (${F(p.price)}) from your store.`);
-  open(`<div class="gallery"><img id="big" src="${E(p.images[0])}" alt="${E(p.name)}"></div>${p.images.length>1?`<div class="minis">${p.images.map((s,j)=>`<button data-pic="${E(s)}" class="${j?"":"on"}"><img src="${E(s)}" alt="${j+1}"></button>`).join("")}</div>`:""}<h3>${E(p.name)}</h3><div class="price">${F(p.price)}</div><p class="desc">${E(tx(p,"description"))}</p>${max(p)>0?`<button class="btn main wide" data-add="${p.id}">${T.add}</button>`:`<p>${T.out}</p>`}<a class="btn wide" target="_blank" rel="noopener" href="https://wa.me/${shop.whatsapp.replace(/\D/g,"")}?text=${encodeURIComponent(ask)}">${T.ask}</a>`)}
+function see(i){const p=prods[i];
+  open(`<div class="gallery"><img id="big" src="${E(p.images[0])}" alt="${E(p.name)}"></div>${p.images.length>1?`<div class="minis">${p.images.map((s,j)=>`<button data-pic="${E(s)}" class="${j?"":"on"}"><img src="${E(s)}" alt="${j+1}"></button>`).join("")}</div>`:""}<h3>${E(p.name)}</h3><div class="price">${F(p.price)}</div><p class="desc">${E(tx(p,"description"))}</p>${max(p)>0?`<button class="btn main wide" data-add="${p.id}">${T.add}</button>`:`<p>${T.out}</p>`}`)}
 let ref="";
 function contact(){const fr=lang==="fr",msg=[`📩 *${fr?"MESSAGE DEPUIS LA BOUTIQUE":"MESSAGE FROM THE STORE"} — ${shop.name}*`,"",`👤 ${$("cn").value||"—"}`,`💬 ${$("cm").value||"—"}`].join("\n");
   $("csend").href=`https://wa.me/${shop.whatsapp.replace(/\D/g,"")}?text=${encodeURIComponent(msg)}`}
